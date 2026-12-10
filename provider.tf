@@ -2,7 +2,7 @@ terraform {
   required_providers {
     aws = {
       source  = "hashicorp/aws"
-      version = ">= 6.53, < 7.0"
+      version = "6.75.0"
     }
     autoglue = {
       source  = "registry.terraform.io/GlueOps/autoglue"
@@ -22,11 +22,4 @@ provider "autoglue" {
   base_url   = var.autoglue.credentials.base_url
   org_key    = var.autoglue.credentials.autoglue_key
   org_secret = var.autoglue.credentials.autoglue_org_secret
-}
-
-provider "aws" {
-  alias      = "aws_route53"
-  region     = var.autoglue.route_53_config.aws_region
-  access_key = var.autoglue.route_53_config.aws_access_key_id
-  secret_key = var.autoglue.route_53_config.aws_secret_access_key
 }
