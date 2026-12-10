@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.7.0](https://github.com/GlueOps/opentofu-module-GlueKube-AWS/compare/v0.6.0...v0.7.0) (2026-12-10)
+
+
+### Features
+
+* **deps:** update glueops/github-actions-gluekube-e2e action to v1.3.0 ([#73](https://github.com/GlueOps/opentofu-module-GlueKube-AWS/issues/73)) ([3336a68](https://github.com/GlueOps/opentofu-module-GlueKube-AWS/commit/3336a684309587cd12107678411059773edeba9a))
+
+
+### Bug Fixes
+
+* pin provider versions, remove unused providers, commit lock files ([#75](https://github.com/GlueOps/opentofu-module-GlueKube-AWS/issues/75)) ([9ce15e6](https://github.com/GlueOps/opentofu-module-GlueKube-AWS/commit/9ce15e6fa8989821827c6b56fb3d44fa1f8f7dc7))
+
 ## [0.6.0](https://github.com/GlueOps/opentofu-module-GlueKube-AWS/compare/v0.5.0...v0.6.0) (2026-11-23)
 
 
