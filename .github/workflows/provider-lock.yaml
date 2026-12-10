@@ -67,7 +67,9 @@ jobs:
           BRANCH: ${{ github.event.pull_request.head.ref }}
         run: |
           # Copy only the lock files out of the artifact, never anything else it might contain.
+          # rm first: the PR could commit a lock as a symlink (e.g. to .git/config) for cp to write through.
           for f in .terraform.lock.hcl examples/test/.terraform.lock.hcl modules/gluekube/.terraform.lock.hcl; do
+            rm -f "$f"
             cp "${RUNNER_TEMP}/locks/$f" "$f"
           done
           git add .terraform.lock.hcl examples/test/.terraform.lock.hcl modules/gluekube/.terraform.lock.hcl
