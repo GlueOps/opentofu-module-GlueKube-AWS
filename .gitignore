@@ -51,3 +51,6 @@ terraform/
 # Python bytecode (the nuke/health scripts are Python; these are build artifacts)
 __pycache__/
 *.pyc
+!/.terraform.lock.hcl
+!examples/test/.terraform.lock.hcl
+!modules/gluekube/.terraform.lock.hcl
