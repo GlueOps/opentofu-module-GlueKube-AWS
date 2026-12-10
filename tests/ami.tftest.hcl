@@ -13,10 +13,6 @@ mock_provider "aws" {
   }
 }
 
-mock_provider "aws" {
-  alias = "aws_route53"
-}
-
 mock_provider "autoglue" {}
 
 variables {
