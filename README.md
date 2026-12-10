@@ -368,19 +368,23 @@ module "captain" {
 }
 ```
 
+## Provider lock files
+
+Provider versions are pinned exactly in `required_providers`. The directories CI runs `tofu init` in (`.`, `examples/test`, `modules/gluekube`) commit a `.terraform.lock.hcl`. On every PR push, `provider-lock.yaml` runs `scripts/lock.sh` and pushes updated lock files back to the PR when a pin changed. Renovate commits carry `[skip ci]`, so on Renovate PRs it runs once a maintainer pushes a commit to start CI. To regenerate locally: `scripts/lock.sh`.
+
 ## Requirements
 
 | Name | Version |
 |------|---------|
 | <a name="requirement_autoglue"></a> [autoglue](#requirement\_autoglue) | 0.10.12 |
-| <a name="requirement_aws"></a> [aws](#requirement\_aws) | >= 6.53, < 7.0 |
+| <a name="requirement_aws"></a> [aws](#requirement\_aws) | 6.75.0 |
 
 ## Providers
 
 | Name | Version |
 |------|---------|
 | <a name="provider_autoglue"></a> [autoglue](#provider\_autoglue) | 0.10.12 |
-| <a name="provider_aws"></a> [aws](#provider\_aws) | >= 6.53, < 7.0 |
+| <a name="provider_aws"></a> [aws](#provider\_aws) | 6.75.0 |
 
 ## Modules
 
@@ -406,10 +410,10 @@ module "captain" {
 | autoglue_record_set.cluster_record | resource |
 | autoglue_server.bastion | resource |
 | autoglue_ssh_key.bastion | resource |
-| [aws_instance.bastion](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/instance) | resource |
-| [aws_security_group.bastion](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/security_group) | resource |
-| [aws_ami.ubuntu](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/ami) | data source |
-| [aws_availability_zones.available](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/data-sources/availability_zones) | data source |
+| [aws_instance.bastion](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/instance) | resource |
+| [aws_security_group.bastion](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/resources/security_group) | resource |
+| [aws_ami.ubuntu](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/data-sources/ami) | data source |
+| [aws_availability_zones.available](https://registry.terraform.io/providers/hashicorp/aws/6.75.0/docs/data-sources/availability_zones) | data source |
 
 ## Inputs
 
