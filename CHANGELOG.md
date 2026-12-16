@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.1](https://github.com/GlueOps/opentofu-module-GlueKube-AWS/compare/v0.7.0...v0.7.1) (2026-12-16)
+
+
+### Documentation
+
+* reference calico_config from the captain tfvars in the example ([#77](https://github.com/GlueOps/opentofu-module-GlueKube-AWS/issues/77)) ([c9c1899](https://github.com/GlueOps/opentofu-module-GlueKube-AWS/commit/c9c1899baf904cda3ffaec262b32c13d88d81178))
+
 ## [0.7.0](https://github.com/GlueOps/opentofu-module-GlueKube-AWS/compare/v0.6.0...v0.7.0) (2026-12-10)
 
 
