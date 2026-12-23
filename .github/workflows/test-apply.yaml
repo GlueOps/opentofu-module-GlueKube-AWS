@@ -125,6 +125,7 @@ jobs:
           AWS_PROFILE: test-account
         with:
           aws-region: us-west-2
+          config: ${{ github.workspace }}/examples/test/nuke.yaml
 
       - name: Pre-Nuke AutoGlue org
         uses: GlueOps/github-actions-gluekube-e2e/nuke-autoglue@79790ab8c68b9f19178c73d7ab4b79a08f54d8ed # v1.3.0
@@ -203,7 +204,8 @@ jobs:
           TF_VAR_autoglue_credential_id: ${{ secrets.AUTOGLUE_CREDENTIAL_ID }}
         run: tofu destroy -auto-approve
 
-      # Backstop cleanup: aws-nuke over the allowlisted resource types in nuke.yaml.
+      # Backstop cleanup: aws-nuke deletes everything in the account except what
+      # examples/test/nuke.yaml keeps.
       # always() so leftovers are still cleaned even if apply or destroy failed partway.
       # Deliberately NOT continue-on-error: with no remote state, the nukes are the only
       # teardown guarantee, so a nuke that fails must turn the job red on its own.
@@ -215,6 +217,7 @@ jobs:
           AWS_PROFILE: test-account
         with:
           aws-region: us-west-2
+          config: ${{ github.workspace }}/examples/test/nuke.yaml
 
       # Backstop cleanup: delete any AutoGlue org resources left behind after destroy.
       # Same always() / not-continue-on-error rationale as the AWS nuke above.
