@@ -10,24 +10,16 @@
 ################################
 # AWS provider credentials
 ################################
-variable "aws_access_key" {
+variable "iam_role_to_assume" {
   type        = string
-  description = "AWS access key for the primary provider."
-  sensitive   = true
-
+  description = "Role to assume in the test account."
+  default     = "arn:aws:iam::722741357097:role/glueops-captain-role"
 }
 
-variable "aws_secret_key" {
+variable "iam_role_external_id" {
   type        = string
-  description = "AWS secret key for the primary provider."
-  sensitive   = true
-}
-
-variable "aws_session_token" {
-  type        = string
-  description = "Optional AWS session token (for temporary credentials)."
-  default     = null
-  sensitive   = true
+  description = "External ID that the role requires. Not a secret."
+  default     = "b1e6e028-fefb-5970-87b3-6abb01cec4b9"
 }
 
 variable "aws_region" {
@@ -127,18 +119,6 @@ variable "autoglue_base_url" {
 ################################
 # Route53 config (AutoGlue captain domain)
 ################################
-variable "route53_aws_access_key_id" {
-  type        = string
-  description = "AWS access key id used by AutoGlue for Route53 management."
-  sensitive   = true
-}
-
-variable "route53_aws_secret_access_key" {
-  type        = string
-  description = "AWS secret access key used by AutoGlue for Route53 management."
-  sensitive   = true
-}
-
 variable "route53_region" {
   type        = string
   description = "AWS region for the Route53 provider."
