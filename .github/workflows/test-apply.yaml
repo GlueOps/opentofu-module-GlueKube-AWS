@@ -11,13 +11,13 @@ name: test-apply
 # and are shared with the Proxmox module; they are no longer scripts in examples/test.
 #
 # Required repository secrets (mapped to TF_VAR_* below):
-#   AWS_ACCESS_KEY                 AWS_SECRET_KEY                 AWS_SESSION_TOKEN (optional)
 #   AUTOGLUE_CLUSTER_NAME          AUTOGLUE_KEY                   AUTOGLUE_ORG_SECRET
 #   AUTOGLUE_BASE_URL
-#   ROUTE53_AWS_ACCESS_KEY_ID      ROUTE53_AWS_SECRET_ACCESS_KEY
 #   DOMAIN_NAME                    ROUTE53_ZONE_ID                AUTOGLUE_CREDENTIAL_ID
 # Additional secrets for the AutoGlue action invocation (invoke-autoglue):
 #   AUTOGLUE_API_KEY  (X-API-KEY header)            AUTOGLUE_ORG_NAME  (resolved to org id)
+# AWS login is GitHub OIDC. Any branch can log in; pull requests can't. Don't set
+# `environment:` on the job, or the login fails.
 # No AMI is pinned: the run uses the module's latest Ubuntu Server 24.04 lookup.
 # Non-secret defaults (aws_region, azs, instance types, CIDRs, cloud) come from
 # examples/test/variables.tf; override there if needed.
@@ -42,6 +42,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write # OIDC login to AWS
 
 # Real AWS + AutoGlue infrastructure with a fixed cluster name: never let a manual
 # run and the nightly run collide.
@@ -91,6 +92,28 @@ jobs:
           TAG: ${{ inputs.gluekube_docker_tag }}
         run: echo "TF_VAR_gluekube_docker_tag=${TAG}" >> "$GITHUB_ENV"
 
+      # aws-profile writes the login to ~/.aws, so it isn't in every later step's environment.
+      - name: Log in to the GlueOps dev hub
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: arn:aws:iam::371824872543:role/github-oidc-opentofu-module-GlueKube-AWS
+          role-duration-seconds: 10800 # longer than the job's 90 minutes
+          aws-region: us-west-2
+          aws-profile: hub
+
+      # A profile, not a second login: access to the test account lasts at most an hour,
+      # and a profile renews it, so it can't have expired by the final nuke.
+      - name: Set up the test account profile
+        run: |
+          cat >> ~/.aws/config <<'EOF'
+
+          [profile test-account]
+          source_profile = hub
+          role_arn = arn:aws:iam::722741357097:role/glueops-captain-role
+          external_id = b1e6e028-fefb-5970-87b3-6abb01cec4b9
+          region = us-west-2
+          EOF
+
       # Pre-flight clean slate. Deliberately neither always() nor continue-on-error:
       # if we cannot prove the account and the org are empty before applying, the
       # health check downstream can pass against leftovers from a previous run
@@ -98,9 +121,9 @@ jobs:
       # green. (Nothing has run yet at this point, so always() bought nothing anyway.)
       - name: Pre-nuke AWS
         uses: GlueOps/github-actions-gluekube-e2e/nuke-aws@79790ab8c68b9f19178c73d7ab4b79a08f54d8ed # v1.3.0
+        env:
+          AWS_PROFILE: test-account
         with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_KEY }}
           aws-region: us-west-2
 
       - name: Pre-Nuke AutoGlue org
@@ -118,17 +141,13 @@ jobs:
       # there breaks teardown rather than apply.
       - name: Tofu apply
         env:
-          # AWS provider credentials
-          TF_VAR_aws_access_key: ${{ secrets.AWS_ACCESS_KEY }}
-          TF_VAR_aws_secret_key: ${{ secrets.AWS_SECRET_KEY }}
+          AWS_PROFILE: hub # the module assumes the test account role itself
           # AutoGlue integration
           TF_VAR_autoglue_cluster_name: ${{ secrets.AUTOGLUE_CLUSTER_NAME }}
           TF_VAR_autoglue_key: ${{ secrets.AUTOGLUE_KEY }}
           TF_VAR_autoglue_org_secret: ${{ secrets.AUTOGLUE_ORG_SECRET }}
           TF_VAR_autoglue_base_url: ${{ secrets.AUTOGLUE_BASE_URL }}
           # Route53 config
-          TF_VAR_route53_aws_access_key_id: ${{ secrets.ROUTE53_AWS_ACCESS_KEY_ID }}
-          TF_VAR_route53_aws_secret_access_key: ${{ secrets.ROUTE53_AWS_SECRET_ACCESS_KEY }}
           TF_VAR_domain_name: ${{ secrets.DOMAIN_NAME }}
           TF_VAR_route53_zone_id: ${{ secrets.ROUTE53_ZONE_ID }}
           TF_VAR_autoglue_credential_id: ${{ secrets.AUTOGLUE_CREDENTIAL_ID }}
@@ -172,17 +191,13 @@ jobs:
         continue-on-error: true
         # KEEP IN SYNC with the identical block on `Tofu apply` above.
         env:
-          # AWS provider credentials
-          TF_VAR_aws_access_key: ${{ secrets.AWS_ACCESS_KEY }}
-          TF_VAR_aws_secret_key: ${{ secrets.AWS_SECRET_KEY }}
+          AWS_PROFILE: hub # the module assumes the test account role itself
           # AutoGlue integration
           TF_VAR_autoglue_cluster_name: ${{ secrets.AUTOGLUE_CLUSTER_NAME }}
           TF_VAR_autoglue_key: ${{ secrets.AUTOGLUE_KEY }}
           TF_VAR_autoglue_org_secret: ${{ secrets.AUTOGLUE_ORG_SECRET }}
           TF_VAR_autoglue_base_url: ${{ secrets.AUTOGLUE_BASE_URL }}
           # Route53 config
-          TF_VAR_route53_aws_access_key_id: ${{ secrets.ROUTE53_AWS_ACCESS_KEY_ID }}
-          TF_VAR_route53_aws_secret_access_key: ${{ secrets.ROUTE53_AWS_SECRET_ACCESS_KEY }}
           TF_VAR_domain_name: ${{ secrets.DOMAIN_NAME }}
           TF_VAR_route53_zone_id: ${{ secrets.ROUTE53_ZONE_ID }}
           TF_VAR_autoglue_credential_id: ${{ secrets.AUTOGLUE_CREDENTIAL_ID }}
@@ -196,9 +211,9 @@ jobs:
         id: nuke_aws
         if: ${{ always() }}
         uses: GlueOps/github-actions-gluekube-e2e/nuke-aws@79790ab8c68b9f19178c73d7ab4b79a08f54d8ed # v1.3.0
+        env:
+          AWS_PROFILE: test-account
         with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_KEY }}
           aws-region: us-west-2
 
       # Backstop cleanup: delete any AutoGlue org resources left behind after destroy.

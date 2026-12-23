@@ -5,12 +5,12 @@
 # In CI these values are injected from GitHub secrets as TF_VAR_* env vars
 # (see ../../.github/workflows/test-apply.yaml), so a tfvars file is not used there.
 
-# --- AWS provider credentials ---
-aws_access_key    = "AKIAxxxxxxxxxxxxxxxx"
-aws_secret_key    = "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
-aws_session_token = null # set only for temporary credentials
-aws_region        = "us-west-2"
-aws_provider_name = "aws"
+# --- AWS account ---
+# Log in to AWS first (AWS_PROFILE), with access that can assume this role.
+iam_role_to_assume   = "arn:aws:iam::111122223333:role/glueops-captain-role"
+iam_role_external_id = "00000000-0000-4000-8000-000000000000"
+aws_region           = "us-west-2"
+aws_provider_name    = "aws"
 
 # --- network / compute ---
 vpc_cidr_block        = "10.16.0.0/16"
@@ -28,12 +28,10 @@ autoglue_org_secret   = "your-autoglue-org-secret"
 autoglue_base_url     = "https://autoglue.example.com"
 
 # --- Route53 config ---
-route53_aws_access_key_id     = "AKIAxxxxxxxxxxxxxxxx"
-route53_aws_secret_access_key = "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
-route53_region                = "us-west-2"
-domain_name                   = "test.example.com"
-route53_zone_id               = "Z0000000000000000000"
-autoglue_credential_id        = "your-autoglue-credential-id"
+route53_region         = "us-west-2"
+domain_name            = "test.example.com"
+route53_zone_id        = "Z0000000000000000000"
+autoglue_credential_id = "your-autoglue-credential-id"
 
 # --- cluster metadata ---
 calico_cidr  = "172.16.0.0/16"

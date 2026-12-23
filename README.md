@@ -62,12 +62,10 @@ module "captain" {
       base_url            = var.autoglue_base_url
     }
     route_53_config = {
-      aws_access_key_id     = var.aws_access_key_id
-      aws_secret_access_key = var.aws_secret_access_key
-      aws_region            = var.route53_region
-      domain_name           = var.domain_name
-      zone_id               = var.route53_zone_id
-      credential_id         = var.autoglue_credentials_id
+      aws_region    = var.route53_region
+      domain_name   = var.domain_name
+      zone_id       = var.route53_zone_id
+      credential_id = var.autoglue_credentials_id
     }
   }
   bastion = {
@@ -172,6 +170,36 @@ module "captain" {
 }
 ```
 
+## AWS access
+
+Log in to AWS with credentials that can assume the role, for example with SSO and `AWS_PROFILE`. The module assumes the role itself, so don't use a profile that is already in the cluster's account.
+
+```hcl
+provider_credentials = {
+  name                 = "aws"
+  region               = "us-west-2"
+  iam_role_to_assume   = "arn:aws:iam::111122223333:role/glueops-captain-role"
+  iam_role_external_id = "<external ID for this account>"
+}
+```
+
+### Upgrade from v0.7.1 or older
+
+`provider_credentials` now takes a role and its external ID instead of an access key. From v0.6.0 or newer, the upgrade does not change any AWS resources. From v0.5.0 or older, upgrade to v0.7.1 first with the old key. That can restart the bastion and change its public IP.
+
+Do this one cluster at a time. The old key keeps working until step 6.
+
+1. Create the role with [`setup-role.sh`](https://github.com/GlueOps/aws-customer-access#run-it) and keep the external ID it prints. For GlueOps' own dev and test accounts, use the dev hub's account ID in `--hub-account-id`.
+2. **Add** `iam_role_to_assume` and `iam_role_external_id` to `provider_credentials`, next to the old keys. Both versions of the module ignore the fields they don't use. Check that the account ID in the role is this cluster's.
+
+   In a captain repo, `.tfvars` is generated, so make this change in the tenant repo, apply it there, then `git pull` in the captain repo.
+3. Remove the old keys from your shell and any `.env` file, because they override `AWS_PROFILE`. Then log in. `aws sts get-caller-identity` must show the hub account from step 1, not the cluster's.
+4. Update the module's `ref`, and remove `aws_access_key_id` and `aws_secret_access_key` from `route_53_config`. The module doesn't use them.
+5. Run `tofu init` and `tofu plan`. If the upgrade changes any resources, stop and find out why before applying.
+6. Once an apply has worked, remove the old keys from `provider_credentials`, then [remove the old user and key](https://github.com/GlueOps/aws-customer-access#remove-the-old-user-and-key).
+
+To roll back before step 6, undo step 4.
+
 ## AMI selection
 
 The bastion and every node pool share one AMI definition (`ami.tf`): the latest
@@ -203,7 +231,8 @@ deliberately (e.g. `tofu apply -replace=...`) one at a time.
 ## Requirements
 
 - OpenTofu or Terraform >= 1.0
-- AWS account with appropriate permissions
+- An IAM role in the cluster's AWS account that requires an external ID, created with [`setup-role.sh`](https://github.com/GlueOps/aws-customer-access)
+- AWS credentials that can assume that role
 - AutoGlue account and credentials
 
 Running the `tests/` suite (`tofu test` with mocked providers) needs OpenTofu >= 1.7.
@@ -263,12 +292,10 @@ module "captain" {
     }
 
     route_53_config = {
-      aws_access_key_id     = var.aws_access_key_id
-      aws_secret_access_key = var.aws_secret_access_key
-      aws_region            = var.route53_region
-      domain_name           = var.domain_name
-      zone_id               = var.route53_zone_id
-      credential_id         = var.autoglue_credentials_id
+      aws_region    = var.route53_region
+      domain_name   = var.domain_name
+      zone_id       = var.route53_zone_id
+      credential_id = var.autoglue_credentials_id
     }
   }
 
@@ -420,7 +447,7 @@ Provider versions are pinned exactly in `required_providers`. The directories CI
 | Name | Description | Type | Default | Required |
 |------|-------------|------|---------|:--------:|
 | <a name="input_ami_id"></a> [ami\_id](#input\_ami\_id) | AMI ID to pin for the bastion and every node pool that does not set its own image. Empty (default) uses the latest Canonical Ubuntu Server 24.04 amd64 AMI in the region. Changing it never replaces existing instances; only new instances use it. | `string` | `""` | no |
-| <a name="input_autoglue"></a> [autoglue](#input\_autoglue) | Configuration for the AutoGlue platform integration, including cluster naming, credentials, and Route53 DNS settings. | <pre>object({<br/>    autoglue_cluster_name = string<br/><br/>    credentials = object({<br/>      autoglue_key        = string<br/>      autoglue_org_secret = string<br/>      base_url            = string<br/>    })<br/><br/>    route_53_config = object({<br/>      aws_access_key_id     = string<br/>      aws_secret_access_key = string<br/>      aws_region            = string<br/>      domain_name           = string<br/>      zone_id               = string<br/>      credential_id         = string<br/>    })<br/>  })</pre> | n/a | yes |
+| <a name="input_autoglue"></a> [autoglue](#input\_autoglue) | Configuration for the AutoGlue platform integration, including cluster naming, credentials, and Route53 DNS settings. | <pre>object({<br/>    autoglue_cluster_name = string<br/><br/>    credentials = object({<br/>      autoglue_key        = string<br/>      autoglue_org_secret = string<br/>      base_url            = string<br/>    })<br/><br/>    route_53_config = object({<br/>      aws_region    = string<br/>      domain_name   = string<br/>      zone_id       = string<br/>      credential_id = string<br/>    })<br/>  })</pre> | n/a | yes |
 | <a name="input_azs"></a> [azs](#input\_azs) | List of availability zones for subnet distribution | `list(string)` | n/a | yes |
 | <a name="input_bastion"></a> [bastion](#input\_bastion) | Bastion configuration. image pins the bastion's AMI; empty (default) uses ami\_id or the latest Canonical Ubuntu Server 24.04 AMI. Changing it never replaces an existing bastion. | <pre>object({<br/>    instance_type = string<br/>    image         = optional(string, "")<br/>    create        = optional(bool, true)<br/>  })</pre> | n/a | yes |
 | <a name="input_cluster_metadata"></a> [cluster\_metadata](#input\_cluster\_metadata) | Structured cluster metadata passed through to the autoglue-metadata module. All fields are required unless noted:<br/>  - calico\_network\_calico\_cidr: CIDR block for the Calico pod network (e.g. "10.244.0.0/16").<br/>  - network\_service\_cidr:       CIDR block for Kubernetes services (e.g. "10.96.0.0/12").<br/>  - cloud:                      Target cloud provider. One of: "aws", "proxmox", "hetzner".<br/>  - cloud\_vars:                 Optional map of cloud-specific overrides. When cloud is "proxmox",<br/>                                "calico\_node\_address\_autodetection\_v4" is required. | <pre>object({<br/>    calico_network_calico_cidr = string<br/>    network_service_cidr       = string<br/>    cloud                      = string<br/>    cloud_vars                 = optional(map(string), {}) # Holds the cloud-specific overrides<br/>  })</pre> | n/a | yes |
@@ -430,7 +457,7 @@ Provider versions are pinned exactly in `required_providers`. The directories CI
 | <a name="input_gluekube_docker_tag"></a> [gluekube\_docker\_tag](#input\_gluekube\_docker\_tag) | Docker tag for GlueKube | `string` | `"v1.34.11-gluekube.9"` | no |
 | <a name="input_node_pools"></a> [node\_pools](#input\_node\_pools) | List of node pools to create. image pins a pool's AMI; empty (default) uses ami\_id or the latest Canonical Ubuntu Server 24.04 AMI. Changing it never replaces existing nodes; only new nodes use it. | <pre>list(object({<br/>    name                   = string<br/>    image                  = optional(string, "")<br/>    node_count             = number<br/>    instance_type          = string<br/>    storage_size_gb        = optional(number, 30)<br/>    role                   = string<br/>    subnet                 = optional(string, "private")<br/>    kubernetes_labels      = optional(map(string), {})<br/>    kubernetes_annotations = optional(map(string), {})<br/>    kubernetes_taints = list(object({<br/>      key    = string<br/>      value  = string<br/>      effect = string<br/>    }))<br/>    attached = optional(bool, true)<br/>  }))</pre> | n/a | yes |
 | <a name="input_peering_configs"></a> [peering\_configs](#input\_peering\_configs) | A list of maps containing VPC peering configuration details | <pre>list(object({<br/>    vpc_peering_connection_id = string<br/>    destination_cidr_block    = string<br/>    include_intra_routes      = optional(bool, false)<br/>  }))</pre> | `[]` | no |
-| <a name="input_provider_credentials"></a> [provider\_credentials](#input\_provider\_credentials) | AWS provider credentials configuration | <pre>object({<br/>    name          = string<br/>    access_key    = string<br/>    secret_key    = string<br/>    region        = string<br/>    session_token = optional(string)<br/>  })</pre> | n/a | yes |
+| <a name="input_provider_credentials"></a> [provider\_credentials](#input\_provider\_credentials) | How to reach the cluster's AWS account. iam\_role\_to\_assume is the full ARN of the role, and iam\_role\_external\_id is the external ID (a UUID) that it requires, both set up with setup-role.sh from https://github.com/GlueOps/aws-customer-access. The external ID is not a secret. name is the provider name registered in AutoGlue. | <pre>object({<br/>    name                 = string<br/>    region               = string<br/>    iam_role_to_assume   = string<br/>    iam_role_external_id = string<br/>  })</pre> | n/a | yes |
 | <a name="input_region"></a> [region](#input\_region) | AWS region to deploy resources in | `string` | `"us-west-2"` | no |
 | <a name="input_vpc_cidr_block"></a> [vpc\_cidr\_block](#input\_vpc\_cidr\_block) | The CIDR block for the VPC | `string` | n/a | yes |
 
