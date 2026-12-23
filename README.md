@@ -187,18 +187,18 @@ provider_credentials = {
 
 `provider_credentials` now takes a role and its external ID instead of an access key. From v0.6.0 or newer, the upgrade does not change any AWS resources. From v0.5.0 or older, upgrade to v0.7.1 first with the old key. That can restart the bastion and change its public IP.
 
-Do this one cluster at a time. The old key keeps working until step 6.
+Do this one cluster at a time. Between steps 3 and 4, `tofu` does not work for the cluster. The cluster itself keeps running.
 
 1. Create the role with [`setup-role.sh`](https://github.com/GlueOps/aws-customer-access#run-it) and keep the external ID it prints. For GlueOps' own dev and test accounts, use the dev hub's account ID in `--hub-account-id`.
-2. **Add** `iam_role_to_assume` and `iam_role_external_id` to `provider_credentials`, next to the old keys. Both versions of the module ignore the fields they don't use. Check that the account ID in the role is this cluster's.
+2. Remove the old keys from your shell and any `.env` file, because they override `AWS_PROFILE`. Keep a copy somewhere safe until step 6: AWS never shows a secret key again. Then log in. `aws sts get-caller-identity` must show the hub account from step 1, not the cluster's.
+3. In `provider_credentials`, replace `access_key`, `secret_key` and `session_token` with `iam_role_to_assume` and `iam_role_external_id`. Keep your current `name` and `region`, and check that the account ID in the role is this cluster's.
 
    In a captain repo, `.tfvars` is generated, so make this change in the tenant repo, apply it there, then `git pull` in the captain repo.
-3. Remove the old keys from your shell and any `.env` file, because they override `AWS_PROFILE`. Then log in. `aws sts get-caller-identity` must show the hub account from step 1, not the cluster's.
 4. Update the module's `ref`, and remove `aws_access_key_id` and `aws_secret_access_key` from `route_53_config`. The module doesn't use them.
 5. Run `tofu init` and `tofu plan`. If the upgrade changes any resources, stop and find out why before applying.
-6. Once an apply has worked, remove the old keys from `provider_credentials`, then [remove the old user and key](https://github.com/GlueOps/aws-customer-access#remove-the-old-user-and-key).
+6. Once an apply has worked, [remove the old user and key](https://github.com/GlueOps/aws-customer-access#remove-the-old-user-and-key).
 
-To roll back before step 6, undo step 4.
+To roll back before step 6, undo steps 3 and 4.
 
 ## AMI selection
 
