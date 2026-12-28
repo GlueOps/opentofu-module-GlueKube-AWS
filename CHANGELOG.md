@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.8.0](https://github.com/GlueOps/opentofu-module-GlueKube-AWS/compare/v0.7.1...v0.8.0) (2026-12-28)
+
+
+### ⚠ BREAKING CHANGES
+
+* log in to AWS with an IAM role instead of access keys ([#82](https://github.com/GlueOps/opentofu-module-GlueKube-AWS/issues/82))
+
+### Features
+
+* log in to AWS with an IAM role instead of access keys ([#82](https://github.com/GlueOps/opentofu-module-GlueKube-AWS/issues/82)) ([5c970d8](https://github.com/GlueOps/opentofu-module-GlueKube-AWS/commit/5c970d8763b45f4276942762a3e232884f79e73c))
+
 ## [0.7.1](https://github.com/GlueOps/opentofu-module-GlueKube-AWS/compare/v0.7.0...v0.7.1) (2026-12-16)
 
 
