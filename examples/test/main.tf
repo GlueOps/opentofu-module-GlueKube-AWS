@@ -18,11 +18,10 @@ module "captain" {
 
   # --- AWS provider credentials ---
   provider_credentials = {
-    name          = var.aws_provider_name
-    access_key    = var.aws_access_key
-    secret_key    = var.aws_secret_key
-    region        = var.aws_region
-    session_token = var.aws_session_token
+    name                 = var.aws_provider_name
+    region               = var.aws_region
+    iam_role_to_assume   = var.iam_role_to_assume
+    iam_role_external_id = var.iam_role_external_id
   }
 
   # --- AutoGlue integration ---
@@ -36,12 +35,10 @@ module "captain" {
     }
 
     route_53_config = {
-      aws_access_key_id     = var.route53_aws_access_key_id
-      aws_secret_access_key = var.route53_aws_secret_access_key
-      aws_region            = var.route53_region
-      domain_name           = var.domain_name
-      zone_id               = var.route53_zone_id
-      credential_id         = var.autoglue_credential_id
+      aws_region    = var.route53_region
+      domain_name   = var.domain_name
+      zone_id       = var.route53_zone_id
+      credential_id = var.autoglue_credential_id
     }
   }
 

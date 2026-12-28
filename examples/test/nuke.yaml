@@ -1,0 +1,51 @@
+blocklist:
+- "371824872543" # GlueOps dev hub, which the test logs in through
+- "775752986630" # GlueOps production hub
+
+# This account has no alias, and aws-nuke refuses to run without one unless it is listed here.
+bypass-alias-check-accounts:
+- "722741357097"
+
+accounts:
+  722741357097: # EVERYTHING IN THIS ACCOUNT GETS DESTROYED, except what the preset keeps
+    presets:
+    - common
+
+# Based on glueops-tests/nuke.yaml in terraform-module-cloud-aws-kubernetes-cluster.
+presets:
+  common:
+    filters:
+      IAMRole:
+      - type: regex
+        value: '.*OrganizationAccountAccessRole.*|.*glueops-captain.*'
+      IAMRolePolicyAttachment:
+      - type: regex
+        value: '.*OrganizationAccountAccessRole.*|.*glueops-captain.*'
+      # Inline policies on the same roles.
+      IAMRolePolicy:
+      - type: regex
+        value: '.*OrganizationAccountAccessRole.*|.*glueops-captain.*'
+      # Created by IAM Identity Center for SSO logins to this account.
+      IAMSAMLProvider:
+      - type: regex
+        value: '.*AWSSSO_.*_DO_NOT_DELETE'
+      OpsWorksUserProfile:
+      - type: regex
+        value: '.*OrganizationAccountAccessRole.*|.*glueops-captain.*'
+      # AWS-managed defaults; the ElastiCache API rejects dotted IDs, so they can never be deleted.
+      ElasticacheUser:
+      - type: regex
+        value: '^default\..*'
+      ElasticacheUserGroup:
+      - type: regex
+        value: '^default\..*'
+
+resource-types:
+  excludes:
+  # See https://github.com/rebuy-de/aws-nuke/issues/1123
+  - OSPackage
+
+regions:
+- global
+- us-west-2
+- us-east-1

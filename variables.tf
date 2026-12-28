@@ -1,12 +1,22 @@
 variable "provider_credentials" {
   type = object({
-    name          = string
-    access_key    = string
-    secret_key    = string
-    region        = string
-    session_token = optional(string)
+    name                 = string
+    region               = string
+    iam_role_to_assume   = string
+    iam_role_external_id = string
   })
-  description = "AWS provider credentials configuration"
+  nullable    = false
+  description = "How to reach the cluster's AWS account. iam_role_to_assume is the full ARN of the role, and iam_role_external_id is the external ID (a UUID) that it requires, both set up with setup-role.sh from https://github.com/GlueOps/aws-customer-access. The external ID is not a secret. name is the provider name registered in AutoGlue."
+
+  validation {
+    condition     = can(regex("^arn:aws[a-z-]*:iam::[0-9]{12}:role/.+$", var.provider_credentials.iam_role_to_assume))
+    error_message = "provider_credentials.iam_role_to_assume must be a full role ARN, for example: arn:aws:iam::111122223333:role/glueops-captain-role."
+  }
+
+  validation {
+    condition     = can(regex("^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$", var.provider_credentials.iam_role_external_id))
+    error_message = "provider_credentials.iam_role_external_id must be a UUID with no spaces. If the role already exists, it is in the role's trust policy under sts:ExternalId."
+  }
 }
 
 variable "region" {
@@ -85,12 +95,10 @@ variable "autoglue" {
     })
 
     route_53_config = object({
-      aws_access_key_id     = string
-      aws_secret_access_key = string
-      aws_region            = string
-      domain_name           = string
-      zone_id               = string
-      credential_id         = string
+      aws_region    = string
+      domain_name   = string
+      zone_id       = string
+      credential_id = string
     })
   })
 }

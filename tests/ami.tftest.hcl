@@ -16,9 +16,14 @@ mock_provider "aws" {
 mock_provider "autoglue" {}
 
 variables {
-  provider_credentials = { name = "aws", access_key = "x", secret_key = "x", region = "us-west-2" }
-  vpc_cidr_block       = "10.98.0.0/16"
-  azs                  = ["us-west-2a"]
+  provider_credentials = {
+    name                 = "aws"
+    region               = "us-west-2"
+    iam_role_to_assume   = "arn:aws:iam::111122223333:role/glueops-captain-role"
+    iam_role_external_id = "00000000-0000-4000-8000-000000000000"
+  }
+  vpc_cidr_block = "10.98.0.0/16"
+  azs            = ["us-west-2a"]
   cluster_metadata = {
     calico_network_calico_cidr = "172.16.0.0/16"
     network_service_cidr       = "192.168.0.0/16"
@@ -28,12 +33,10 @@ variables {
     autoglue_cluster_name = "ami-test"
     credentials           = { autoglue_key = "x", autoglue_org_secret = "x", base_url = "https://example.invalid" }
     route_53_config = {
-      aws_access_key_id     = "x"
-      aws_secret_access_key = "x"
-      aws_region            = "us-west-2"
-      domain_name           = "example.invalid"
-      zone_id               = "Z0"
-      credential_id         = "x"
+      aws_region    = "us-west-2"
+      domain_name   = "example.invalid"
+      zone_id       = "Z0"
+      credential_id = "x"
     }
   }
   bastion = { instance_type = "t3a.medium" }

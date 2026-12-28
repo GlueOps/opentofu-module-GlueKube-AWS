@@ -12,10 +12,12 @@ terraform {
 }
 
 provider "aws" {
-  region     = var.provider_credentials.region
-  access_key = var.provider_credentials.access_key
-  secret_key = var.provider_credentials.secret_key
-  token      = var.provider_credentials.session_token
+  region = var.provider_credentials.region
+  assume_role {
+    role_arn     = var.provider_credentials.iam_role_to_assume
+    external_id  = var.provider_credentials.iam_role_external_id
+    session_name = "glueops-opentofu"
+  }
 }
 
 provider "autoglue" {
